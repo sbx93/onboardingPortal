@@ -1,0 +1,27 @@
+app: "onboarding-portal"
+
+defaults:
+  image:
+    repository: 702438032339.dkr.ecr.eu-west-1.amazonaws.com/payprop/cs-onboarding-portal
+
+deployments:
+  app:
+    replicas: 1
+    containerPort: 8080
+    serviceSpec:
+      enabled: true
+    ports:
+      - name: http
+        containerPort: 8080
+        protocol: TCP
+    ingressSpec:
+      enabled: true
+      annotations:
+        external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
+        cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod
+        external-dns/provider: cloudflare
+        nginx.ingress.kubernetes.io/auth-response-headers: X-Vouch-User
+        nginx.ingress.kubernetes.io/auth-snippet: |
+          auth_request_set $auth_resp_jwt $upstream_http_x_vouch_jwt;
+          auth_request_set $auth_resp_err $upstream_http_x_vouch_err;
+          auth_request_set $auth_resp_failcount $upstream_http_x_vouch_failcount;

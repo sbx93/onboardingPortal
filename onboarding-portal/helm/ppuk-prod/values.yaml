@@ -1,0 +1,53 @@
+# ingressHost: "onboarding-portal.payprop.net"
+
+deployments:
+  app:
+    ingressSpec:
+      enabled: true
+      host: "onboarding-portal.payprop.net"
+      annotations:
+        external-dns-alpha.kubernetes.io/hostname: "onboarding-portal.payprop.net"
+        nginx.ingress.kubernetes.io/auth-signin: https://vouch-prod-tenant.payprop.net/login?url=$scheme://$http_host$request_uri&vouch-failcount=$auth_resp_failcount&X-Vouch-Token=$auth_resp_jwt&error=$auth_resp_err
+        nginx.ingress.kubernetes.io/auth-url: https://vouch-prod-tenant.payprop.net/validate
+        nginx.ingress.kubernetes.io/auth-response-headers: "X-Vouch-User, X-Forwarded-User, X-Forwarded-Email"
+        nginx.ingress.kubernetes.io/proxy-body-size: 15m
+    env:
+      - name: MYSQL_HOST
+        value: "onboarding-portal-db"
+      - name: MYSQL_PORT
+        value: "3306"
+    envFrom:
+      secret: onboarding-portal-db
+    persistentVolumeClaims:
+      - name: data
+        storageClass: efs-sc
+        storageSize: 5Gi
+        accessModes:
+          - ReadWriteMany
+    volumeMounts:
+      - name: data
+        mountPath: /data
+
+  db:
+    image:
+      repository: 975050285575.dkr.ecr.eu-west-1.amazonaws.com/dockerhub/library/mysql
+      tag: 8.4
+    replicas: 1
+    containerPort: 3306
+    ports:
+      - name: mysql
+        containerPort: 3306
+        protocol: TCP
+    envFrom:
+      secret: onboarding-portal-db
+    serviceSpec:
+      enabled: true
+    persistentVolumeClaims:
+      - name: data
+        storageClass: efs-sc
+        storageSize: 5Gi
+        accessModes:
+          - ReadWriteMany
+    volumeMounts:
+      - name: data
+        mountPath: /var/lib/mysql
